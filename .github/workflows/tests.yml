@@ -29,7 +29,14 @@ jobs:
       - run: composer validate --strict
       - run: composer require "laravel/framework:${{ matrix.laravel }}" --no-update --no-interaction
       - run: composer update --prefer-dist --no-interaction --no-progress
-      - run: vendor/bin/einvoicing-rules install spain --dir=build/verifactu
+      # The AEAT schemas are cached per job, because AEAT refuses some runners for minutes; a
+      # cached set is used only when it matches the pinned SHA-256 sums.
+      - uses: actions/cache@v6
+        with:
+          path: build/verifactu
+          key: verifactu-${{ github.job }}-${{ hashFiles('vendor/intragile/php-einvoicing/src/Validation/Spain/VerifactuSources.php') }}
+          restore-keys: verifactu-${{ github.job }}-
+      - run: vendor/bin/einvoicing-rules check spain --dir=build/verifactu || vendor/bin/einvoicing-rules install spain --dir=build/verifactu
       - run: vendor/bin/phpunit
       - run: vendor/bin/phpunit --group verifactu-official --fail-on-skipped
         env:
@@ -52,7 +59,14 @@ jobs:
           coverage: none
       - run: composer require "laravel/framework:12.*" --no-update --no-interaction
       - run: composer update --prefer-lowest --prefer-stable --prefer-dist --no-interaction --no-progress
-      - run: vendor/bin/einvoicing-rules install spain --dir=build/verifactu
+      # The AEAT schemas are cached per job, because AEAT refuses some runners for minutes; a
+      # cached set is used only when it matches the pinned SHA-256 sums.
+      - uses: actions/cache@v6
+        with:
+          path: build/verifactu
+          key: verifactu-${{ github.job }}-${{ hashFiles('vendor/intragile/php-einvoicing/src/Validation/Spain/VerifactuSources.php') }}
+          restore-keys: verifactu-${{ github.job }}-
+      - run: vendor/bin/einvoicing-rules check spain --dir=build/verifactu || vendor/bin/einvoicing-rules install spain --dir=build/verifactu
       - run: vendor/bin/phpunit
       - run: vendor/bin/phpunit --group verifactu-official --fail-on-skipped
         env:
@@ -95,7 +109,14 @@ jobs:
           coverage: none
       - run: composer require "laravel/framework:13.*" --no-update --no-interaction
       - run: composer update --prefer-dist --no-interaction --no-progress
-      - run: vendor/bin/einvoicing-rules install spain --dir=build/verifactu
+      # The AEAT schemas are cached per job, because AEAT refuses some runners for minutes; a
+      # cached set is used only when it matches the pinned SHA-256 sums.
+      - uses: actions/cache@v6
+        with:
+          path: build/verifactu
+          key: verifactu-${{ github.job }}-${{ hashFiles('vendor/intragile/php-einvoicing/src/Validation/Spain/VerifactuSources.php') }}
+          restore-keys: verifactu-${{ github.job }}-
+      - run: vendor/bin/einvoicing-rules check spain --dir=build/verifactu || vendor/bin/einvoicing-rules install spain --dir=build/verifactu
       - run: vendor/bin/phpunit --colors=never --group verifactu-concurrency --group verifactu-databases --fail-on-skipped --fail-on-empty-test-suite
         env:
           EINVOICING_TEST_DB_URL: mysql://root:einvoicing@127.0.0.1:3306/einvoicing
@@ -151,7 +172,14 @@ jobs:
             file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
           '
       - run: composer update --prefer-dist --no-interaction --no-progress --ignore-platform-req=php+
-      - run: vendor/bin/einvoicing-rules install spain --dir=build/verifactu
+      # The AEAT schemas are cached per job, because AEAT refuses some runners for minutes; a
+      # cached set is used only when it matches the pinned SHA-256 sums.
+      - uses: actions/cache@v6
+        with:
+          path: build/verifactu
+          key: verifactu-${{ github.job }}-${{ hashFiles('vendor/intragile/php-einvoicing/src/Validation/Spain/VerifactuSources.php') }}
+          restore-keys: verifactu-${{ github.job }}-
+      - run: vendor/bin/einvoicing-rules check spain --dir=build/verifactu || vendor/bin/einvoicing-rules install spain --dir=build/verifactu
       - run: vendor/bin/phpunit
       - run: vendor/bin/phpunit --group verifactu-official --fail-on-skipped
         env:
