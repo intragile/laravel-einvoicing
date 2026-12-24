@@ -153,7 +153,7 @@ final class WebhookController
     {
         $headers = [];
         foreach ($request->headers->all() as $name => $values) {
-            $headers[$name] = array_values(array_filter($values, is_string(...)));
+            $headers[(string) $name] = array_values(array_filter($values, is_string(...)));
         }
 
         return $headers;

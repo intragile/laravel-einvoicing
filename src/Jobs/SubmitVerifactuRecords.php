@@ -286,13 +286,18 @@ final class SubmitVerifactuRecords implements ShouldBeUniqueUntilProcessing, Sho
         try {
             VerifactuThrottle::query()->where('key', $this->throttleKey)->update(['updated_at' => Carbon::now()]);
             $throttle = VerifactuThrottle::query()->where('key', $this->throttleKey)->lockForUpdate()->first();
-            $state = $throttle === null ? null : ($throttle->last_sent_at === null ? new ThrottleState(null, $initialWait) : $throttle->state());
-            $claimed = $throttle === null || $throttle->blocked_at !== null || $state === null || ! $flow->decide($state, count($batch))->sendNow
+            if ($throttle === null) {
+                DB::rollBack();
+
+                return null;
+            }
+            $state = $throttle->last_sent_at === null ? new ThrottleState(null, $initialWait) : $throttle->state();
+            $claimed = $throttle->blocked_at !== null || ! $flow->decide($state, count($batch))->sendNow
                 ? []
                 : $this->claim($batch, $due);
             // Rows another run took meanwhile shrink the batch: the smaller request is decided
             // again, and when it must wait, the claim is undone.
-            if ($throttle === null || $state === null || $claimed === [] || ! $flow->decide($state, count($claimed))->sendNow) {
+            if ($claimed === [] || ! $flow->decide($state, count($claimed))->sendNow) {
                 DB::rollBack();
 
                 return null;
