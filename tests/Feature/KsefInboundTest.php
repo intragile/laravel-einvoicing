@@ -39,11 +39,11 @@ final class KsefInboundTest extends TestCase
         $app['config']->set('queue.default', 'sync');
     }
 
-    private function bindInbox(FakeKsefApi $api): FakeKsefApi
+    private function bindInbox(FakeKsefApi $api, ?\DateTimeImmutable $inboxStart = null): FakeKsefApi
     {
         config()->set('einvoicing.ksef.nip', FakeKsefApi::NIP);
         $this->api = $api;
-        $this->app->instance(KsefTransport::class, $api->transport($this->app->make(KsefCursorStore::class)));
+        $this->app->instance(KsefTransport::class, $api->transport($this->app->make(KsefCursorStore::class), inboxStart: $inboxStart));
 
         return $api;
     }
@@ -197,8 +197,11 @@ final class KsefInboundTest extends TestCase
         config()->set('queue.default', 'database');
         Queue::fake();
         $other = '5555555555-20261120-010080615741-'.KsefNumber::checksum('5555555555-20261120-010080615741');
+        // The window starts before the fixed listing date; the default start (30 days before
+        // the real today) would pass it once the listing is a month old.
         $this->bindInbox((new FakeKsefApi)->withTokenAuthentication()
-            ->on('POST', '#\A/invoices/query/metadata\z#', self::metadataPage([self::RECEIVED, $other]), self::metadataPage([self::RECEIVED, $other])));
+            ->on('POST', '#\A/invoices/query/metadata\z#', self::metadataPage([self::RECEIVED, $other]), self::metadataPage([self::RECEIVED, $other])),
+            new \DateTimeImmutable('2026-11-20T00:00:00+00:00'));
         $this->artisan('einvoicing:poll-inbound', ['--transport' => 'ksef'])->expectsOutputToContain('2 new')->assertSuccessful();
         $store = $this->app->make(KsefCursorStore::class);
         $key = DB::table('einvoicing_ksef_cursors')->value('key');

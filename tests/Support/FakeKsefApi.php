@@ -124,7 +124,10 @@ final class FakeKsefApi implements ClientInterface
     /**
      * A transport over this client, with the given credentials (the KSeF token by default).
      */
-    public function transport(?KsefCursorStore $cursor = null, ?Credentials $credentials = null): KsefTransport
+    /**
+     * @param  \DateTimeImmutable|null  $inboxStart  where the first inbox window starts; 30 days before now when null
+     */
+    public function transport(?KsefCursorStore $cursor = null, ?Credentials $credentials = null, ?\DateTimeImmutable $inboxStart = null): KsefTransport
     {
         $factory = new HttpFactory;
         $config = new KsefConfig(
@@ -136,7 +139,7 @@ final class FakeKsefApi implements ClientInterface
             sleep: static function (int $ms): void {},
         );
 
-        return KsefTransport::create($config, new HttpClient($this, $factory, $factory, 67_108_864), $cursor);
+        return KsefTransport::create($config, new HttpClient($this, $factory, $factory, 67_108_864), $cursor, $inboxStart);
     }
 
     /**
